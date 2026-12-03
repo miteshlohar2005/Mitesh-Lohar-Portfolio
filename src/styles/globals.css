@@ -86,8 +86,27 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11", "liga", "kern";
     background-color: var(--color-bg);
     color: var(--color-text);
-    transition: background-color 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-                color 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  /* View Transitions API Circular Theme Reveal */
+  html[data-theme-transition="true"] *,
+  html[data-theme-transition="true"] *::before,
+  html[data-theme-transition="true"] *::after {
+    transition: none !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(root) {
+    z-index: 1;
+  }
+
+  ::view-transition-new(root) {
+    z-index: 9999;
   }
 
   ::selection {

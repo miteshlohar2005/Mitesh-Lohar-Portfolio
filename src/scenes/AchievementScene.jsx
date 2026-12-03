@@ -33,7 +33,10 @@ export function AchievementScene({ progress = 0, progressRef, chapterFloatRef, q
   const particlesRef = useRef();
   const clock = useMemo(() => new Clock(), []);
   const { size } = useThree();
-  const isDark = theme === 'dark';
+  const isDarkRef = useRef(theme === 'dark');
+  isDarkRef.current = theme === 'dark';
+  const darkAccent = useMemo(() => new THREE.Color('#C6F432'), []);
+  const lightAccent = useMemo(() => new THREE.Color('#476500'), []);
 
   const aspect = size.width / Math.max(1, size.height);
   const spread = Math.min(1.15, Math.max(0.55, aspect * 0.68));
@@ -45,23 +48,23 @@ export function AchievementScene({ progress = 0, progressRef, chapterFloatRef, q
   const accentMaterial = useMemo(() => electricLimeMaterial(), []);
 
   const spotlightMaterial = useMemo(() => new THREE.MeshStandardMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     transparent: true,
     opacity: 0.1,
     blending: AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
-  }), [isDark]);
+  }), []);
 
   const particleMaterial = useMemo(() => new PointsMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     size: 0.028,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.5,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -133,13 +136,17 @@ export function AchievementScene({ progress = 0, progressRef, chapterFloatRef, q
       trophiesRef.current = [];
       spotlightsRef.current = [];
     };
-  }, [quality, isDark, spread, featured, metalMaterial, glassMaterial, accentMaterial, spotlightMaterial, particleMaterial]);
+  }, [quality, spread, featured, metalMaterial, glassMaterial, accentMaterial, spotlightMaterial, particleMaterial]);
 
   useFrame((_, delta) => {
     if (chapterFloatRef && Math.abs(index - chapterFloatRef.current) > 1.85) return;
     const dt = Math.min(delta, 0.05);
     const time = clock.getElapsedTime();
     const p = progressRef?.current?.[index] ?? progress;
+    const alpha = 1 - Math.exp(-5.2 * dt);
+    const targetAccent = isDarkRef.current ? darkAccent : lightAccent;
+    particleMaterial.color.lerp(targetAccent, alpha);
+    spotlightsRef.current.forEach((spot) => spot.material.color.lerp(targetAccent, alpha));
 
     if (groupRef.current) {
       groupRef.current.rotation.y = (p - 0.5) * 0.25;

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Color, MathUtils } from 'three';
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
 import { SceneManager } from './SceneManager';
 import { CameraController } from './CameraController';
@@ -8,8 +9,43 @@ import { QualityManager } from './QualityManager';
 import { UniverseBackdrop } from './UniverseBackdrop';
 import { useAdaptiveQuality } from '../hooks/useAdaptiveQuality';
 
+const DARK_BG_COLOR = new Color('#070708');
+const LIGHT_BG_COLOR = new Color('#F5F5F0');
+
+function ThemeSceneSync({ theme }) {
+  const { scene, gl } = useThree();
+  const isDarkRef = useRef(theme === 'dark');
+  isDarkRef.current = theme === 'dark';
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const alpha = 1 - Math.exp(-5.2 * dt);
+    const targetBg = isDarkRef.current ? DARK_BG_COLOR : LIGHT_BG_COLOR;
+
+    if (scene.background && scene.background.isColor) {
+      scene.background.lerp(targetBg, alpha);
+    }
+    if (scene.fog && scene.fog.color) {
+      scene.fog.color.lerp(targetBg, alpha);
+    }
+    scene.environmentIntensity = MathUtils.lerp(
+      scene.environmentIntensity ?? 1.0,
+      isDarkRef.current ? 1.0 : 1.15,
+      alpha
+    );
+    gl.toneMappingExposure = MathUtils.lerp(
+      gl.toneMappingExposure ?? 1.0,
+      isDarkRef.current ? 1.0 : 1.04,
+      alpha
+    );
+  });
+
+  return null;
+}
+
 export function ExperienceCanvas({ quality: initialQuality = 'high', theme = 'dark', onLoad }) {
   const isDark = theme === 'dark';
+  const initialBgRef = useRef(isDark ? '#070708' : '#F5F5F0');
   const [hasError, setHasError] = useState(false);
   const [isTabVisible, setIsTabVisible] = useState(() =>
     typeof document === 'undefined' ? true : !document.hidden
@@ -66,8 +102,6 @@ export function ExperienceCanvas({ quality: initialQuality = 'high', theme = 'da
     return <div className="canvas-container canvas-fallback-bg" aria-hidden="true" />;
   }
 
-  const bgHex = isDark ? '#070708' : '#F5F5F0';
-
   return (
     <div className="canvas-container" role="img" aria-label="Immersive 3D portfolio experience">
       <Canvas
@@ -85,9 +119,10 @@ export function ExperienceCanvas({ quality: initialQuality = 'high', theme = 'da
         dpr={threeConfig.dpr}
         onCreated={handleCreated}
       >
-        <color attach="background" args={[bgHex]} />
-        <fog attach="fog" args={[bgHex, 26, 86]} />
+        <color attach="background" args={[initialBgRef.current]} />
+        <fog attach="fog" args={[initialBgRef.current, 20, 62]} />
 
+        <ThemeSceneSync theme={theme} />
         <QualityManager quality={quality} />
         <Lighting quality={sceneQuality} theme={theme} />
         <UniverseBackdrop quality={sceneQuality} theme={theme} />

@@ -14,7 +14,7 @@ const SECTIONS = [
 ];
 
 export function Navbar({ onNavigate }) {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, isTransitioning } = useTheme();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('intro');
@@ -68,8 +68,8 @@ export function Navbar({ onNavigate }) {
     }
   };
 
-  const handleThemeToggle = () => {
-    toggleTheme();
+  const handleThemeToggle = (e) => {
+    toggleTheme(e);
   };
 
   return (
@@ -122,16 +122,29 @@ export function Navbar({ onNavigate }) {
 
           {/* Theme Toggle */}
           <button
+            type="button"
             onClick={handleThemeToggle}
-            className="p-2 rounded-full bg-[var(--color-bg-alt)] border border-[var(--color-border)] hover:border-[var(--color-text)] transition-colors duration-300 focus-visible"
+            disabled={isTransitioning}
+            className="relative w-9 h-9 rounded-full bg-[var(--color-bg-alt)] border border-[var(--color-border)] hover:border-[var(--color-accent)] hover:shadow-[0_0_16px_-3px_var(--color-accent)] transition-[border-color,box-shadow,transform] duration-300 flex items-center justify-center overflow-hidden focus-visible disabled:cursor-wait"
             aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
             aria-pressed={theme === 'dark'}
           >
-            {theme === 'light' ? (
-              <Moon className="w-5 h-5" aria-hidden="true" />
-            ) : (
-              <Sun className="w-5 h-5" aria-hidden="true" />
-            )}
+            <Sun
+              className={`w-[18px] h-[18px] absolute transition-all duration-500 ease-[cubic-bezier(0.65,0,0.25,1)] ${
+                theme === 'dark'
+                  ? 'opacity-100 rotate-0 scale-100 text-[var(--color-text)]'
+                  : 'opacity-0 -rotate-90 scale-50 text-[var(--color-text)]'
+              }`}
+              aria-hidden="true"
+            />
+            <Moon
+              className={`w-[18px] h-[18px] absolute transition-all duration-500 ease-[cubic-bezier(0.65,0,0.25,1)] ${
+                theme === 'light'
+                  ? 'opacity-100 rotate-0 scale-100 text-[var(--color-text)]'
+                  : 'opacity-0 rotate-90 scale-50 text-[var(--color-text)]'
+              }`}
+              aria-hidden="true"
+            />
           </button>
         </div>
 
@@ -175,22 +188,26 @@ export function Navbar({ onNavigate }) {
             <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-between">
               <span className="caption-text">Theme</span>
               <button
+                type="button"
                 onClick={handleThemeToggle}
-                className="p-2 rounded-full bg-[var(--color-bg-alt)] border border-[var(--color-border)] hover:border-[var(--color-text)] transition-colors duration-300 focus-visible"
+                disabled={isTransitioning}
+                className="relative w-9 h-9 rounded-full bg-[var(--color-bg-alt)] border border-[var(--color-border)] hover:border-[var(--color-accent)] hover:shadow-[0_0_16px_-3px_var(--color-accent)] transition-[border-color,box-shadow] duration-300 flex items-center justify-center overflow-hidden focus-visible disabled:cursor-wait"
                 aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
                 aria-pressed={theme === 'dark'}
               >
-                {theme === 'light' ? (
-                  <>
-                    <Moon className="w-5 h-5" aria-hidden="true" />
-                    <span className="sr-only">Dark mode</span>
-                  </>
-                ) : (
-                  <>
-                    <Sun className="w-5 h-5" aria-hidden="true" />
-                    <span className="sr-only">Light mode</span>
-                  </>
-                )}
+                <Sun
+                  className={`w-[18px] h-[18px] absolute transition-all duration-500 ease-[cubic-bezier(0.65,0,0.25,1)] ${
+                    theme === 'dark' ? 'opacity-100 rotate-0 scale-100' : 'opacity-0 -rotate-90 scale-50'
+                  }`}
+                  aria-hidden="true"
+                />
+                <Moon
+                  className={`w-[18px] h-[18px] absolute transition-all duration-500 ease-[cubic-bezier(0.65,0,0.25,1)] ${
+                    theme === 'light' ? 'opacity-100 rotate-0 scale-100' : 'opacity-0 rotate-90 scale-50'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="sr-only">{theme === 'light' ? 'Dark mode' : 'Light mode'}</span>
               </button>
             </div>
           </div>

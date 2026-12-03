@@ -14,6 +14,7 @@ import {
   PointsMaterial,
   AdditiveBlending,
   Clock,
+  Color,
 } from 'three';
 import { experience } from '../data/experience';
 import { createAmbientParticles } from '../three/geometries/proceduralGeometries';
@@ -37,7 +38,10 @@ export function CareerScene({ progress = 0, progressRef, chapterFloatRef, qualit
   const particlesRef = useRef();
   const clock = useMemo(() => new Clock(), []);
   const { size } = useThree();
-  const isDark = theme === 'dark';
+  const isDarkRef = useRef(theme === 'dark');
+  isDarkRef.current = theme === 'dark';
+  const darkAccent = useMemo(() => new Color('#C6F432'), []);
+  const lightAccent = useMemo(() => new Color('#476500'), []);
 
   const aspect = size.width / Math.max(1, size.height);
   const spread = Math.min(1.15, Math.max(0.55, aspect * 0.68));
@@ -49,20 +53,20 @@ export function CareerScene({ progress = 0, progressRef, chapterFloatRef, qualit
   const spineMaterial = useMemo(() => brushedTitaniumMaterial(), []);
 
   const lineMaterial = useMemo(() => new LineBasicMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     transparent: true,
     opacity: 0.35,
-  }), [isDark]);
+  }), []);
 
   const particleMaterial = useMemo(() => new PointsMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     size: 0.025,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.45,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -144,13 +148,17 @@ export function CareerScene({ progress = 0, progressRef, chapterFloatRef, qualit
       disposableMaterials.forEach((m) => m.dispose());
       milestonesRef.current = [];
     };
-  }, [quality, isDark, spread, panelMaterial, glassMaterial, accentMaterial, spineMaterial, lineMaterial, particleMaterial]);
+  }, [quality, spread, panelMaterial, glassMaterial, accentMaterial, spineMaterial, lineMaterial, particleMaterial]);
 
   useFrame((_, delta) => {
     if (chapterFloatRef && Math.abs(index - chapterFloatRef.current) > 1.85) return;
     const dt = Math.min(delta, 0.05);
     const time = clock.getElapsedTime();
     const p = progressRef?.current?.[index] ?? progress;
+    const alpha = 1 - Math.exp(-5.2 * dt);
+    const targetAccent = isDarkRef.current ? darkAccent : lightAccent;
+    lineMaterial.color.lerp(targetAccent, alpha);
+    particleMaterial.color.lerp(targetAccent, alpha);
 
     if (groupRef.current) {
       groupRef.current.rotation.y = (p - 0.5) * 0.2;

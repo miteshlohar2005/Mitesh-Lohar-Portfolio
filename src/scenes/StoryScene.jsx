@@ -10,6 +10,7 @@ import {
   AdditiveBlending,
   Vector3,
   Clock,
+  Color,
 } from 'three';
 import { storyChapters } from '../data/profile';
 import { createAmbientParticles } from '../three/geometries/proceduralGeometries';
@@ -31,7 +32,10 @@ export function StoryScene({ progress = 0, progressRef, chapterFloatRef, quality
   const particlesRef = useRef();
   const clock = useMemo(() => new Clock(), []);
   const { size } = useThree();
-  const isDark = theme === 'dark';
+  const isDarkRef = useRef(theme === 'dark');
+  isDarkRef.current = theme === 'dark';
+  const darkAccent = useMemo(() => new Color('#C6F432'), []);
+  const lightAccent = useMemo(() => new Color('#476500'), []);
 
   const aspect = size.width / Math.max(1, size.height);
   const spread = Math.min(1.15, Math.max(0.55, aspect * 0.68));
@@ -42,14 +46,14 @@ export function StoryScene({ progress = 0, progressRef, chapterFloatRef, quality
   const accentMaterial = useMemo(() => electricLimeMaterial(), []);
 
   const particleMaterial = useMemo(() => new PointsMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     size: 0.025,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.42,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -111,13 +115,15 @@ export function StoryScene({ progress = 0, progressRef, chapterFloatRef, quality
       disposableMaterials.forEach((m) => m.dispose());
       crystalsRef.current = [];
     };
-  }, [quality, isDark, spread, metalMaterial, glassMaterial, accentMaterial, particleMaterial]);
+  }, [quality, spread, metalMaterial, glassMaterial, accentMaterial, particleMaterial]);
 
   useFrame((_, delta) => {
     if (chapterFloatRef && Math.abs(index - chapterFloatRef.current) > 1.85) return;
     const dt = Math.min(delta, 0.05);
     const time = clock.getElapsedTime();
     const p = progressRef?.current?.[index] ?? progress;
+    const alpha = 1 - Math.exp(-5.2 * dt);
+    particleMaterial.color.lerp(isDarkRef.current ? darkAccent : lightAccent, alpha);
 
     if (groupRef.current) {
       groupRef.current.rotation.y = (p - 0.5) * 0.18;

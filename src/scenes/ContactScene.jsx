@@ -30,29 +30,32 @@ export function ContactScene({ progress = 0, progressRef, chapterFloatRef, quali
   const particlesRef = useRef();
   const mouseRef = useRef({ x: 0, y: 0 });
   const clock = useMemo(() => new Clock(), []);
-  const isDark = theme === 'dark';
+  const isDarkRef = useRef(theme === 'dark');
+  isDarkRef.current = theme === 'dark';
+  const darkAccent = useMemo(() => new THREE.Color('#C6F432'), []);
+  const lightAccent = useMemo(() => new THREE.Color('#476500'), []);
 
   const worldCenter = CHAPTER_WORLD_CENTERS[7];
 
   const coreMaterial = useMemo(() => {
     const mat = obsidianMaterial();
-    mat.emissive = new THREE.Color(isDark ? '#C6F432' : '#476500');
-    mat.emissiveIntensity = isDark ? 0.25 : 0.12;
+    mat.emissive = new THREE.Color(isDarkRef.current ? '#C6F432' : '#476500');
+    mat.emissiveIntensity = isDarkRef.current ? 0.25 : 0.12;
     return mat;
-  }, [isDark]);
+  }, []);
 
   const sculptureMaterial = useMemo(() => brushedTitaniumMaterial(), []);
   const accentMaterial = useMemo(() => electricLimeMaterial(), []);
 
   const particleMaterial = useMemo(() => new PointsMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     size: 0.032,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.55,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   useEffect(() => {
     const handleMouseMove = (event) => {
@@ -147,13 +150,17 @@ export function ContactScene({ progress = 0, progressRef, chapterFloatRef, quali
       ringsRef.current = [];
       orbitRefs.current = [];
     };
-  }, [quality, isDark, coreMaterial, sculptureMaterial, accentMaterial, particleMaterial]);
+  }, [quality, coreMaterial, sculptureMaterial, accentMaterial, particleMaterial]);
 
   useFrame((_, delta) => {
     if (chapterFloatRef && Math.abs(index - chapterFloatRef.current) > 1.85) return;
     const dt = Math.min(delta, 0.05);
     const time = clock.getElapsedTime();
     const p = progressRef?.current?.[index] ?? progress;
+    const alpha = 1 - Math.exp(-5.2 * dt);
+    const targetAccent = isDarkRef.current ? darkAccent : lightAccent;
+    particleMaterial.color.lerp(targetAccent, alpha);
+    if (coreRef.current) coreRef.current.material.emissive.lerp(targetAccent, alpha);
 
     if (groupRef.current) {
       groupRef.current.rotation.y = (p - 0.5) * 0.2;
@@ -173,7 +180,7 @@ export function ContactScene({ progress = 0, progressRef, chapterFloatRef, quali
       coreRef.current.rotation.x += dt * 0.06;
       const pulse = Math.sin(time * 1.5) * 0.04 + 1;
       coreRef.current.scale.setScalar(pulse);
-      coreRef.current.material.emissiveIntensity = (isDark ? 0.25 : 0.12) + Math.sin(time * 1.5) * 0.1;
+      coreRef.current.material.emissiveIntensity = (isDarkRef.current ? 0.25 : 0.12) + Math.sin(time * 1.5) * 0.1;
     }
 
     orbitRefs.current.forEach((element, i) => {

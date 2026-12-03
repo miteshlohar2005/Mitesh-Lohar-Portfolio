@@ -7,6 +7,15 @@
     <meta name="description" content="Mitesh Lohar — Aspiring Backend & AI Engineer. Final-year Computer Engineering student at LTCE with hands-on experience in backend development, artificial intelligence, microservices, and intelligent software applications." />
     <meta name="theme-color" content="#070708" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#F5F5F0" media="(prefers-color-scheme: light)" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('portfolio-theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />

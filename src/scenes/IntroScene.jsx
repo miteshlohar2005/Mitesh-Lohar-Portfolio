@@ -10,6 +10,7 @@ import {
   PointsMaterial,
   AdditiveBlending,
   Clock,
+  Color,
 } from 'three';
 import {
   obsidianMaterial,
@@ -37,7 +38,10 @@ export function IntroScene({ progress = 0.5, progressRef, chapterFloatRef, quali
   const particlesRef = useRef();
   const clock = useMemo(() => new Clock(), []);
   const { size } = useThree();
-  const isDark = theme === 'dark';
+  const isDarkRef = useRef(theme === 'dark');
+  isDarkRef.current = theme === 'dark';
+  const darkAccent = useMemo(() => new Color('#C6F432'), []);
+  const lightAccent = useMemo(() => new Color('#476500'), []);
 
   const aspect = size.width / Math.max(1, size.height);
   const spread = Math.min(1.15, Math.max(0.55, aspect * 0.68));
@@ -49,14 +53,14 @@ export function IntroScene({ progress = 0.5, progressRef, chapterFloatRef, quali
   const traceMaterial = useMemo(() => electricLimeMaterial(), []);
 
   const particleMaterial = useMemo(() => new PointsMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     size: 0.035,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.6,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -88,7 +92,7 @@ export function IntroScene({ progress = 0.5, progressRef, chapterFloatRef, quali
       const ring = new Mesh(geo, mat);
       ring.position.set(0, 0, -1.6);
       ring.rotation.set(...cfg.rot);
-      ring.userData = { speed: cfg.speed };
+      ring.userData = { speed: cfg.speed, accentMaterial: cfg.accent };
       frameRingsRef.current.push(ring);
       addChild(ring);
     });
@@ -185,13 +189,22 @@ export function IntroScene({ progress = 0.5, progressRef, chapterFloatRef, quali
       floatersRef.current = [];
       circuitTracesRef.current = [];
     };
-  }, [quality, isDark, spread, coreMaterial, layerMaterial, finMaterial, traceMaterial, particleMaterial]);
+  }, [quality, spread, coreMaterial, layerMaterial, finMaterial, traceMaterial, particleMaterial]);
 
   useFrame((_, delta) => {
     if (chapterFloatRef && Math.abs(index - chapterFloatRef.current) > 1.85) return;
     const dt = Math.min(delta, 0.05);
     const time = clock.getElapsedTime();
     const p = progressRef?.current?.[index] ?? progress;
+    const alpha = 1 - Math.exp(-5.2 * dt);
+    const targetAccent = isDarkRef.current ? darkAccent : lightAccent;
+    particleMaterial.color.lerp(targetAccent, alpha);
+    frameRingsRef.current.forEach((ring) => {
+      if (ring.userData?.accentMaterial) {
+        ring.material.color.lerp(targetAccent, alpha);
+        ring.material.emissive.lerp(targetAccent, alpha);
+      }
+    });
 
     if (groupRef.current) {
       // Subtle forward tilt and depth response to scroll

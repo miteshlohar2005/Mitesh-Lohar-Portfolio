@@ -63,11 +63,38 @@ function PortfolioContent() {
     const hero = heroContainerRef.current;
     if (!hero) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const heroChildren = Array.from(hero.children);
+    const navEl = document.querySelector('nav');
+
     gsap.fromTo(
       hero,
-      { scale: 0.985, y: 12 },
-      { scale: 1, y: 0, duration: 0.55, ease: 'power3.out', clearProps: 'transform' }
+      { scale: 0.985, y: 14 },
+      { scale: 1, y: 0, duration: 0.7, ease: 'power3.out', clearProps: 'transform' }
     );
+
+    if (heroChildren.length > 0) {
+      gsap.fromTo(
+        heroChildren,
+        { y: 16, opacity: 0.08 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          stagger: 0.06,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        }
+      );
+    }
+
+    if (navEl) {
+      gsap.fromTo(
+        navEl,
+        { y: -12, opacity: 0.1 },
+        { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out', clearProps: 'transform,opacity' }
+      );
+    }
   }, []);
 
   // Initialize single coordinated Lenis + GSAP ScrollTrigger loop
@@ -236,7 +263,14 @@ function PortfolioContent() {
           className="relative min-h-screen flex flex-col justify-center items-center px-6 pt-20 pb-10"
           aria-labelledby="intro-heading"
         >
-          <div ref={heroContainerRef} className="content-layer w-full max-w-[1100px] mx-auto flex flex-col items-center text-center gap-5 md:gap-6">
+          <div
+            ref={heroContainerRef}
+            className="content-layer w-full max-w-[1100px] mx-auto flex flex-col items-center text-center gap-5 md:gap-6 px-4 py-6 rounded-3xl"
+            style={{
+              background:
+                'radial-gradient(ellipse 75% 65% at 50% 48%, color-mix(in srgb, var(--color-bg) 68%, transparent) 0%, transparent 100%)',
+            }}
+          >
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 mono-text-xs text-[var(--color-accent)] tracking-widest uppercase">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-accent)] animate-pulse" aria-hidden="true" />
               {profile.availability}

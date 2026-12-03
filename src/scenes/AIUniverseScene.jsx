@@ -39,24 +39,27 @@ export function AIUniverseScene({ progress = 0, progressRef, chapterFloatRef, qu
   const dataParticlesRef = useRef();
   const ambientParticlesRef = useRef();
   const clock = useMemo(() => new Clock(), []);
-  const isDark = theme === 'dark';
+  const isDarkRef = useRef(theme === 'dark');
+  isDarkRef.current = theme === 'dark';
+  const darkAccent = useMemo(() => new THREE.Color('#C6F432'), []);
+  const lightAccent = useMemo(() => new THREE.Color('#476500'), []);
 
   const worldCenter = CHAPTER_WORLD_CENTERS[2];
 
   const coreMaterial = useMemo(() => {
     const mat = obsidianMaterial();
-    mat.emissive = new THREE.Color(isDark ? '#C6F432' : '#476500');
+    mat.emissive = new THREE.Color(isDarkRef.current ? '#C6F432' : '#476500');
     mat.emissiveIntensity = 0.3;
     return mat;
-  }, [isDark]);
+  }, []);
 
   const coreGlowMaterial = useMemo(() => new THREE.MeshStandardMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     transparent: true,
     opacity: 0.1,
     depthWrite: false,
     side: THREE.DoubleSide,
-  }), [isDark]);
+  }), []);
 
   const moduleMaterial = useMemo(() => graphiteMaterial(), []);
   const accentModuleMaterial = useMemo(() => electricLimeMaterial(), []);
@@ -69,32 +72,32 @@ export function AIUniverseScene({ progress = 0, progressRef, chapterFloatRef, qu
   }, []);
 
   const connectionMaterial = useMemo(() => new LineBasicMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     transparent: true,
     opacity: 0.22,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   const particleMaterial = useMemo(() => new PointsMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     size: 0.04,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.65,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   const ambientParticleMaterial = useMemo(() => new PointsMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     size: 0.02,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.35,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -215,13 +218,22 @@ export function AIUniverseScene({ progress = 0, progressRef, chapterFloatRef, qu
       moduleRefs.current = {};
       connectionRefs.current = [];
     };
-  }, [quality, isDark, coreMaterial, coreGlowMaterial, moduleMaterial, accentModuleMaterial, mathMaterial, connectionMaterial, particleMaterial, ambientParticleMaterial]);
+  }, [quality, coreMaterial, coreGlowMaterial, moduleMaterial, accentModuleMaterial, mathMaterial, connectionMaterial, particleMaterial, ambientParticleMaterial]);
 
   useFrame((_, delta) => {
     if (chapterFloatRef && Math.abs(index - chapterFloatRef.current) > 1.85) return;
     const dt = Math.min(delta, 0.05);
     const time = clock.getElapsedTime();
     const p = progressRef?.current?.[index] ?? progress;
+    const alpha = 1 - Math.exp(-5.2 * dt);
+    const targetAccent = isDarkRef.current ? darkAccent : lightAccent;
+    particleMaterial.color.lerp(targetAccent, alpha);
+    ambientParticleMaterial.color.lerp(targetAccent, alpha);
+    if (coreRef.current) {
+      coreRef.current.material.emissive.lerp(targetAccent, alpha);
+      if (coreRef.current.userData.glow) coreRef.current.userData.glow.material.color.lerp(targetAccent, alpha);
+    }
+    connectionRefs.current.forEach((conn) => conn.mesh.material.color.lerp(targetAccent, alpha));
 
     if (groupRef.current) {
       groupRef.current.rotation.y = (p - 0.5) * 0.45;

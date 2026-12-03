@@ -19,6 +19,7 @@ import {
   AdditiveBlending,
   Vector3,
   Clock,
+  Color,
 } from 'three';
 import { Laptop } from '../models/Laptop';
 import { createAmbientParticles } from '../three/geometries/proceduralGeometries';
@@ -47,9 +48,15 @@ export function WorkspaceScene({ progress = 0, progressRef, chapterFloatRef, qua
   const particlesRef = useRef();
   const dummyObj = useMemo(() => new Object3D(), []);
   const tempVec = useMemo(() => new Vector3(), []);
+  const gridRef = useRef();
   const clock = useMemo(() => new Clock(), []);
   const { size } = useThree();
-  const isDark = theme === 'dark';
+  const isDarkRef = useRef(theme === 'dark');
+  isDarkRef.current = theme === 'dark';
+  const darkAccent = useMemo(() => new Color('#C6F432'), []);
+  const lightAccent = useMemo(() => new Color('#476500'), []);
+  const darkGridTint = useMemo(() => new Color('#b4c878'), []);
+  const lightGridTint = useMemo(() => new Color('#7e8568'), []);
 
   const aspect = size.width / Math.max(1, size.height);
   const spread = Math.min(1.15, Math.max(0.55, aspect * 0.68));
@@ -61,22 +68,22 @@ export function WorkspaceScene({ progress = 0, progressRef, chapterFloatRef, qua
   const accentMaterial = useMemo(() => electricLimeMaterial(), []);
 
   const lineMaterial = useMemo(() => new LineBasicMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     transparent: true,
     opacity: 0.3,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   const particleMaterial = useMemo(() => new PointsMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     size: 0.028,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.5,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -96,25 +103,23 @@ export function WorkspaceScene({ progress = 0, progressRef, chapterFloatRef, qua
     };
 
     // Subtle holographic engineering wireframe grid (transparent lines, no solid grey polygon)
-    const grid = new GridHelper(
-      24,
-      24,
-      isDark ? '#C6F432' : '#476500',
-      isDark ? '#27272c' : '#c8c8c0'
-    );
+    const grid = new GridHelper(24, 24, '#ffffff', '#60646c');
     grid.position.set(0, -2.8, 0);
     if (Array.isArray(grid.material)) {
       grid.material.forEach((m) => {
         m.transparent = true;
         m.opacity = 0.22;
+        m.color.copy(isDarkRef.current ? darkGridTint : lightGridTint);
         disposableMaterials.push(m);
       });
     } else {
       grid.material.transparent = true;
       grid.material.opacity = 0.22;
+      grid.material.color.copy(isDarkRef.current ? darkGridTint : lightGridTint);
       disposableMaterials.push(grid.material);
     }
     disposableGeometries.push(grid.geometry);
+    gridRef.current = grid;
     addChild(grid);
 
     const serverBoxGeo = new BoxGeometry(0.95, 0.22, 0.62);
@@ -247,14 +252,23 @@ export function WorkspaceScene({ progress = 0, progressRef, chapterFloatRef, qua
       dbStacksRef.current = [];
       techNodesRef.current = [];
       packetPathsRef.current = [];
+      gridRef.current = null;
     };
-  }, [quality, isDark, spread, moduleMaterial, rackMaterial, chromeMaterial, accentMaterial, lineMaterial, particleMaterial]);
+  }, [quality, spread, moduleMaterial, rackMaterial, chromeMaterial, accentMaterial, lineMaterial, particleMaterial, darkGridTint, lightGridTint]);
 
   useFrame((_, delta) => {
     if (chapterFloatRef && Math.abs(index - chapterFloatRef.current) > 1.85) return;
     const dt = Math.min(delta, 0.05);
     const time = clock.getElapsedTime();
     const p = progressRef?.current?.[index] ?? progress;
+    const alpha = 1 - Math.exp(-5.2 * dt);
+    const targetAccent = isDarkRef.current ? darkAccent : lightAccent;
+    lineMaterial.color.lerp(targetAccent, alpha);
+    particleMaterial.color.lerp(targetAccent, alpha);
+    if (gridRef.current?.material) {
+      const mats = Array.isArray(gridRef.current.material) ? gridRef.current.material : [gridRef.current.material];
+      mats.forEach((m) => m.color.lerp(isDarkRef.current ? darkGridTint : lightGridTint, alpha));
+    }
 
     if (groupRef.current) {
       groupRef.current.rotation.y = (p - 0.5) * 0.2;

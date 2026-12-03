@@ -11,20 +11,25 @@ import {
   Float32BufferAttribute,
   PointsMaterial,
   MeshStandardMaterial,
+  NormalBlending,
   AdditiveBlending,
   Color,
+  MathUtils,
 } from 'three';
 import { CHAPTER_WORLD_CENTERS } from '../three/cameras/CinematicCamera';
 
+const DARK_ACCENT = new Color('#C6F432');
+const LIGHT_ACCENT = new Color('#476500');
+const DARK_RING = new Color('#6f7785');
+const LIGHT_RING = new Color('#85887c');
+
 /**
  * Persistent Continuous Universe Layer
- * Spans the entire 8-chapter -Z journey (from Intro through Contact) in just 3 GPU draw calls:
- * 1. Continuous electric-lime / muted-olive energy spline connecting all chapter worlds
- * 2. Instanced orbital gateway rings positioned along transition corridors
- * 3. Deep parallax space-dust starfield spanning z = +14 to -142
+ * Smoothly interpolates theme colors via Color.lerp() with zero GPU teardown
  */
 export function UniverseBackdrop({ quality = 'high', theme = 'dark' }) {
-  const isDark = theme === 'dark';
+  const isDarkRef = useRef(theme === 'dark');
+  isDarkRef.current = theme === 'dark';
   const ringsRef = useRef();
   const pointsRef = useRef();
   const dummy = useMemo(() => new Object3D(), []);
@@ -44,14 +49,14 @@ export function UniverseBackdrop({ quality = 'high', theme = 'dark' }) {
   const tubeMaterial = useMemo(
     () =>
       new MeshStandardMaterial({
-        color: new Color(isDark ? '#C6F432' : '#476500'),
-        emissive: new Color(isDark ? '#C6F432' : '#476500'),
-        emissiveIntensity: isDark ? 0.55 : 0.25,
+        color: new Color(isDarkRef.current ? '#C6F432' : '#476500'),
+        emissive: new Color(isDarkRef.current ? '#C6F432' : '#476500'),
+        emissiveIntensity: isDarkRef.current ? 0.55 : 0.25,
         transparent: true,
-        opacity: isDark ? 0.28 : 0.22,
+        opacity: isDarkRef.current ? 0.28 : 0.22,
         depthWrite: false,
       }),
-    [isDark]
+    []
   );
 
   const ringCount = 24;
@@ -59,16 +64,16 @@ export function UniverseBackdrop({ quality = 'high', theme = 'dark' }) {
   const ringMaterial = useMemo(
     () =>
       new MeshStandardMaterial({
-        color: new Color(isDark ? '#6f7785' : '#85887c'),
+        color: new Color(isDarkRef.current ? '#6f7785' : '#85887c'),
         metalness: 0.75,
         roughness: 0.35,
-        emissive: new Color(isDark ? '#C6F432' : '#476500'),
+        emissive: new Color(isDarkRef.current ? '#C6F432' : '#476500'),
         emissiveIntensity: 0.08,
         transparent: true,
-        opacity: isDark ? 0.24 : 0.18,
+        opacity: isDarkRef.current ? 0.24 : 0.18,
         depthWrite: false,
       }),
-    [isDark]
+    []
   );
 
   const ringSamples = useMemo(() => {
@@ -108,15 +113,15 @@ export function UniverseBackdrop({ quality = 'high', theme = 'dark' }) {
   const starMaterial = useMemo(
     () =>
       new PointsMaterial({
-        color: isDark ? '#C6F432' : '#476500',
-        size: isDark ? 0.045 : 0.04,
+        color: new Color(isDarkRef.current ? '#C6F432' : '#476500'),
+        size: 0.044,
         sizeAttenuation: true,
         transparent: true,
-        opacity: isDark ? 0.55 : 0.38,
-        blending: isDark ? AdditiveBlending : undefined,
+        opacity: isDarkRef.current ? 0.55 : 0.38,
+        blending: NormalBlending,
         depthWrite: false,
       }),
-    [isDark]
+    []
   );
 
   // Set initial instanced ring matrices once
@@ -154,6 +159,28 @@ export function UniverseBackdrop({ quality = 'high', theme = 'dark' }) {
   useFrame((state, delta) => {
     const time = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
+    const alpha = 1 - Math.exp(-5.2 * dt);
+    const dark = isDarkRef.current;
+
+    // Smooth non-destructive theme material interpolation
+    const targetAccent = dark ? DARK_ACCENT : LIGHT_ACCENT;
+    const targetRing = dark ? DARK_RING : LIGHT_RING;
+    tubeMaterial.color.lerp(targetAccent, alpha);
+    tubeMaterial.emissive.lerp(targetAccent, alpha);
+    tubeMaterial.emissiveIntensity = MathUtils.lerp(tubeMaterial.emissiveIntensity, dark ? 0.55 : 0.25, alpha);
+    tubeMaterial.opacity = MathUtils.lerp(tubeMaterial.opacity, dark ? 0.28 : 0.22, alpha);
+
+    ringMaterial.color.lerp(targetRing, alpha);
+    ringMaterial.emissive.lerp(targetAccent, alpha);
+    ringMaterial.opacity = MathUtils.lerp(ringMaterial.opacity, dark ? 0.24 : 0.18, alpha);
+
+    starMaterial.color.lerp(targetAccent, alpha);
+    starMaterial.opacity = MathUtils.lerp(starMaterial.opacity, dark ? 0.55 : 0.38, alpha);
+    const nextBlending = dark ? AdditiveBlending : NormalBlending;
+    if (starMaterial.blending !== nextBlending) {
+      starMaterial.blending = nextBlending;
+      starMaterial.needsUpdate = true;
+    }
 
     if (ringsRef.current) {
       const up = dummy.up;

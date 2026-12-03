@@ -22,7 +22,11 @@ export function NeuralNetwork({ progress = 0, progressRef, index = 2, quality = 
   const connectionsRef = useRef([]);
   const particlesRef = useRef();
   const coreRef = useRef();
-  const isDark = theme === 'dark';
+  const isDarkRef = useRef(theme === 'dark');
+  isDarkRef.current = theme === 'dark';
+
+  const darkAccent = useMemo(() => new Color('#C6F432'), []);
+  const lightAccent = useMemo(() => new Color('#476500'), []);
 
   const nodeCount = quality === 'high' ? 120 : quality === 'medium' ? 60 : 30;
   const connectionCount = quality === 'high' ? 200 : quality === 'medium' ? 100 : 40;
@@ -30,47 +34,47 @@ export function NeuralNetwork({ progress = 0, progressRef, index = 2, quality = 
   const radius = 7.2;
 
   const nodeMaterial = useMemo(() => new PointsMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     size: 0.08,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.9,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   const particleMaterial = useMemo(() => new PointsMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     size: 0.03,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0.6,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   const coreMaterial = useMemo(() => {
     const mat = obsidianMaterial();
-    mat.emissive = new Color(isDark ? '#C6F432' : '#476500');
+    mat.emissive = new Color(isDarkRef.current ? '#C6F432' : '#476500');
     mat.emissiveIntensity = 0.3;
     return mat;
-  }, [isDark]);
+  }, []);
 
   const coreGlowMaterial = useMemo(() => new MeshStandardMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     transparent: true,
     opacity: 0.1,
     depthWrite: false,
     side: THREE.DoubleSide,
-  }), [isDark]);
+  }), []);
 
   const connectionMaterial = useMemo(() => new LineBasicMaterial({
-    color: isDark ? '#C6F432' : '#476500',
+    color: isDarkRef.current ? '#C6F432' : '#476500',
     transparent: true,
     opacity: 0.15,
     blending: AdditiveBlending,
     depthWrite: false,
-  }), [isDark]);
+  }), []);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -210,6 +214,14 @@ export function NeuralNetwork({ progress = 0, progressRef, index = 2, quality = 
     const dt = Math.min(delta, 0.05);
     const time = state.clock.elapsedTime;
     const p = progressRef?.current?.[index] ?? progress;
+    const alpha = 1 - Math.exp(-5.2 * dt);
+    const targetAccent = isDarkRef.current ? darkAccent : lightAccent;
+
+    nodeMaterial.color.lerp(targetAccent, alpha);
+    particleMaterial.color.lerp(targetAccent, alpha);
+    coreMaterial.emissive.lerp(targetAccent, alpha);
+    coreGlowMaterial.color.lerp(targetAccent, alpha);
+    connectionMaterial.color.lerp(targetAccent, alpha);
 
     // Animate nodes pulsing
     if (groupRef.current?.children[0]) {
