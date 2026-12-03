@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.next/
+.env
+.env.*
+!.env.example
+.vercel/
+.DS_Store
+*.log
+.claude/
+nul
